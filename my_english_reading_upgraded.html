@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My English Reading</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#28313b;--muted:#7b8490;--line:#e8ebef;--accent:#547c75;--highlight:#fff0a8;--soft:#f0f5f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Microsoft YaHei",sans-serif;line-height:1.7}
+header{padding:28px 20px 18px;text-align:center}
+header h1{margin:0;font-family:Georgia,serif;font-weight:600;letter-spacing:.3px;font-size:30px}
+header p{margin:6px 0 0;color:var(--muted);font-size:13px;letter-spacing:1.2px}
+main{max-width:900px;margin:0 auto;padding:12px 18px 48px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px rgba(30,45,55,.035)}
+h2{font-size:16px;margin:0 0 12px}
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:13px;font:15px/1.7 Arial,sans-serif;outline:none}
+textarea:focus,input:focus{border-color:var(--accent)}
+input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px;outline:none}
+button{border:0;border-radius:8px;padding:10px 15px;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+button.secondary{background:#eef2f1;color:#405d57}
+button.danger{background:#f7eeee;color:#9b5555}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+#reading{font:18px/2 Arial,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere;min-height:120px}
+.word{cursor:pointer;border-radius:4px;padding:1px 0;transition:background .12s}
+.word:hover{background:#edf3f1}
+.word.marked{background:var(--highlight);box-shadow:0 0 0 2px var(--highlight)}
+.word.marked:hover{background:#ffe58a}
+.sentence{margin:0 0 18px;padding:9px 11px;border-radius:9px}
+.sentence:hover{background:#fafbfb}
+.translation{display:block;color:#66736f;font:14px/1.8 Arial,"Microsoft YaHei",sans-serif;margin-top:2px}
+.translation.pending{color:#9aa1a9}
+.stats{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#count{font-size:13px;color:var(--muted)}
+#vocab{display:flex;flex-direction:column;gap:8px}
+.vocab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fffaf0;border:1px solid #f1e5ae;border-radius:8px;padding:8px 10px}
+.vocab-word{font-weight:600}
+.vocab-meaning{font-size:13px;color:#66736f;margin-top:2px}
+.vocab-actions{display:flex;gap:6px;flex-wrap:wrap}
+.vocab-actions button{padding:6px 9px;font-size:12px}
+.empty{color:var(--muted);font-size:14px}
+footer{text-align:center;color:#9aa1a9;font-size:12px;padding:8px 0 24px}
+#wordPopup{position:fixed;z-index:10;left:50%;bottom:20px;transform:translateX(-50%);width:min(420px,calc(100% - 28px));background:white;border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 8px 30px rgba(20,30,35,.18);display:none}
+#wordPopup.show{display:block}
+#popupWord{font-size:21px;font-weight:700}
+#popupMeaning{color:#53645f;margin:5px 0 12px;min-height:24px}
+#testArea{display:none;margin-top:14px;padding:14px;background:#f8faf9;border-radius:10px}
+.test-item{padding:8px 0;border-bottom:1px solid var(--line)}
+.test-answer{display:none;color:#547c75;font-size:13px}
+@media(max-width:600px){header{padding-top:22px}.panel{padding:15px}#reading{font-size:17px}.vocab-row{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><h1>My English Reading</h1><p>A QUIET SPACE FOR DAILY READING</p></header>
+<main>
+<section class="panel">
+<h2>1. 添加英语文章</h2>
+<input id="articleTitle" placeholder="给文章起个标题（可选）">
+<textarea id="articleInput" placeholder="把你想阅读的英语文章粘贴到这里……"></textarea>
+<div class="actions"><button id="loadBtn">开始阅读</button><button class="secondary" id="clearInputBtn">清空输入框</button></div>
+<p class="hint">开始阅读后，网页会尝试逐句翻译。翻译需要联网；如果翻译服务暂时不可用，英文原文仍然可以正常阅读。</p>
+</section>
+
+<section class="panel">
+<div class="stats"><h2 id="readingTitle">2. 阅读区域</h2><span id="count">已标记 0 个生词</span></div>
+<div id="reading" class="empty">你的文章会显示在这里。点击英文单词可以查看释义并加入生词本。</div>
+<p class="hint">点击单词可查询中文意思；点击「加入生词本」后，单词会在文章中高亮。再次点击已标记的单词可以取消标记。</p>
+</section>
+
+<section class="panel">
+<div class="stats"><h2>3. 本篇文章的生词</h2><span id="vocabCount" class="hint">0 个单词</span></div>
+<div id="vocab"><span class="empty">暂时还没有标记的单词。</span></div>
+<div class="actions">
+<button class="secondary" id="copyBtn">复制生词</button>
+<button class="secondary" id="downloadBtn">导出生词表（Excel）</button>
+<button class="secondary" id="testBtn">开始生词测试</button>
+<button class="danger" id="clearWordsBtn">清空本篇生词</button>
+</div>
+<div id="testArea">
+<strong>生词回忆测试</strong>
+<p class="hint">先回忆中文意思，再点击「显示答案」。</p>
+<div id="testList"></div>
+<div class="actions"><button class="secondary" id="showAnswersBtn">显示答案</button><button class="secondary" id="closeTestBtn">收起测试</button></div>
+</div>
+</section>
+</main>
+<div id="wordPopup" role="dialog" aria-live="polite">
+<div class="stats"><span id="popupWord"></span><button class="secondary" id="closePopupBtn">关闭</button></div>
+<div id="popupMeaning">正在查询……</div>
+<div class="actions"><button id="addWordBtn">加入生词本</button><button class="secondary" id="removeWordBtn">取消标记</button></div>
+</div>
+<footer>My English Reading · Your personal reading space</footer>
+
+<script>
+const titleInput=document.getElementById('articleTitle');
+const articleInput=document.getElementById('articleInput');
+const reading=document.getElementById('reading');
+const readingTitle=document.getElementById('readingTitle');
+const count=document.getElementById('count');
+const vocab=document.getElementById('vocab');
+const popup=document.getElementById('wordPopup');
+const popupWord=document.getElementById('popupWord');
+const popupMeaning=document.getElementById('popupMeaning');
+let markedWords=new Map();
+let activeWord='';
+let translationCache=new Map();
+
+async function translateText(text){
+  if(translationCache.has(text)) return translationCache.get(text);
+  const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=en|zh-CN';
+  const response=await fetch(url);
+  if(!response.ok) throw new Error('translation failed');
+  const data=await response.json();
+  const result=data?.responseData?.translatedText;
+  if(!result) throw new Error('empty translation');
+  translationCache.set(text,result);
+  return result;
+}
+
+function splitSentences(text){
+  // 简单按英文句末标点分句，尽量保留原文标点。
+  return text.match(/[^.!?]+(?:[.!?]+["')\\]]*)?|\\n+/g)?.filter(s=>s.trim())||[text];
+}
+
+function renderArticle(text){
+  markedWords=new Map();
+  reading.innerHTML='';
+  reading.classList.remove('empty');
+  const sentences=splitSentences(text);
+  sentences.forEach(sentence=>{
+    const block=document.createElement('div');
+    block.className='sentence';
+    const original=document.createElement('div');
+    original.className='sentence-original';
+    const pieces=sentence.match(/[A-Za-z]+(?:['’][A-Za-z]+)?|\\s+|[^A-Za-z\\s]+/g)||[];
+    pieces.forEach(piece=>{
+      if(/^[A-Za-z]+(?:['’][A-Za-z]+)?$/.test(piece)){
+        const span=document.createElement('span');
+        span.className='word';
+        span.textContent=piece;
+        span.dataset.word=piece.toLowerCase();
+        span.addEventListener('click',()=>openWordPopup(piece));
+        original.appendChild(span);
+      }else original.appendChild(document.createTextNode(piece));
+    });
+    block.appendChild(original);
+    if(/[.!?]/.test(sentence)){
+      const translated=document.createElement('div');
+      translated.className='translation pending';
+      translated.textContent='正在翻译……';
+      block.appendChild(translated);
+      translateText(sentence.trim()).then(result=>{
+        translated.textContent=result;
+        translated.classList.remove('pending');
+      }).catch(()=>{
+        translated.textContent='暂时无法翻译，请检查网络后刷新页面。';
+      });
+    }
+    reading.appendChild(block);
+  });
+  readingTitle.textContent='2. '+(titleInput.value.trim()||'阅读区域');
+  updateHighlights();
+}
+
+async function openWordPopup(word){
+  activeWord=word.toLowerCase();
+  popupWord.textContent=word;
+  popupMeaning.textContent='正在查询中文意思……';
+  popup.classList.add('show');
+  document.getElementById('addWordBtn').textContent=markedWords.has(activeWord)?'已加入生词本':'加入生词本';
+  document.getElementById('removeWordBtn').style.display=markedWords.has(activeWord)?'inline-block':'none';
+  try{
+    const meaning=await translateText(word);
+    if(activeWord===word.toLowerCase()) popupMeaning.textContent=meaning;
+  }catch(e){
+    if(activeWord===word.toLowerCase()) popupMeaning.textContent='暂时无法查询，请检查网络连接。你也可以使用 Edge 词典插件查询。';
+  }
+}
+function updateHighlights(){
+  document.querySelectorAll('.word').forEach(span=>span.classList.toggle('marked',markedWords.has(span.dataset.word)));
+  count.textContent=`已标记 ${markedWords.size} 个生词`;
+  document.getElementById('vocabCount').textContent=`${markedWords.size} 个单词`;
+  vocab.innerHTML='';
+  if(!markedWords.size){vocab.innerHTML='<span class="empty">暂时还没有标记的单词。</span>';return;}
+  [...markedWords.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([word,meaning])=>{
+    const row=document.createElement('div');row.className='vocab-row';
+    const info=document.createElement('div');
+    const w=document.createElement('div');w.className='vocab-word';w.textContent=word;
+    const m=document.createElement('div');m.className='vocab-meaning';m.textContent=meaning||'尚未获取释义';
+    info.append(w,m);
+    const actions=document.createElement('div');actions.className='vocab-actions';
+    const remove=document.createElement('button');remove.className='secondary';remove.textContent='移除';
+    remove.addEventListener('click',()=>{markedWords.delete(word);updateHighlights();});
+    actions.append(remove);row.append(info,actions);vocab.append(row);
+  });
+}
+document.getElementById('loadBtn').addEventListener('click',()=>{
+  const text=articleInput.value.trim();
+  if(!text){alert('请先粘贴一篇英语文章。');return;}
+  renderArticle(text);
+});
+document.getElementById('clearInputBtn').addEventListener('click',()=>{articleInput.value='';titleInput.value='';});
+document.getElementById('addWordBtn').addEventListener('click',()=>{
+  if(!activeWord)return;
+  markedWords.set(activeWord,popupMeaning.textContent.includes('正在')?'':popupMeaning.textContent);
+  updateHighlights();
+  document.getElementById('addWordBtn').textContent='已加入生词本';
+  document.getElementById('removeWordBtn').style.display='inline-block';
+});
+document.getElementById('removeWordBtn').addEventListener('click',()=>{
+  markedWords.delete(activeWord);updateHighlights();popup.classList.remove('show');
+});
+document.getElementById('closePopupBtn').addEventListener('click',()=>popup.classList.remove('show'));
+document.getElementById('clearWordsBtn').addEventListener('click',()=>{
+  markedWords.clear();updateHighlights();document.getElementById('testArea').style.display='none';
+});
+document.getElementById('copyBtn').addEventListener('click',async()=>{
+  if(!markedWords.size){alert('生词本还是空的。');return;}
+  const lines=[...markedWords.entries()].map(([w,m])=>`${w}\\t${m}`);
+  try{await navigator.clipboard.writeText(lines.join('\\n'));alert('生词和释义已复制。');}
+  catch{alert('复制功能暂不可用。');}
+});
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  if(!markedWords.size){alert('请先标记一些生词。');return;}
+  const rows=[['单词','中文释义'],...[...markedWords.entries()]];
+  const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=(titleInput.value.trim()||'本篇文章')+'-生词表.csv';a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('testBtn').addEventListener('click',()=>{
+  if(!markedWords.size){alert('请先标记一些生词。');return;}
+  const list=document.getElementById('testList');list.innerHTML='';
+  [...markedWords.entries()].forEach(([word,meaning])=>{
+    const item=document.createElement('div');item.className='test-item';
+    const w=document.createElement('strong');w.textContent=word;
+    const answer=document.createElement('div');answer.className='test-answer';answer.textContent=meaning||'暂无释义';
+    item.append(w,answer);list.append(item);
+  });
+  document.getElementById('testArea').style.display='block';
+});
+document.getElementById('showAnswersBtn').addEventListener('click',()=>{
+  document.querySelectorAll('.test-answer').forEach(el=>el.style.display='block');
+});
+document.getElementById('closeTestBtn').addEventListener('click',()=>document.getElementById('testArea').style.display='none');
+</script>
+</body>
+</html>
